@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+data/index/
+data/*.db
+data/*.db-*
+results/
+mcp_audit.log
