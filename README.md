@@ -63,10 +63,11 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    ```
    Lanjutkan hanya jika hasilnya `HASIL: LULUS` (keempat cek lolos). Jika gagal, lihat "Model cadangan" di bawah.
 
-   Lalu buka halaman Traces di project `helpdesk-runpod` dan cek tiga hal:
-   - Trace `helpdesk-agent` muncul dengan environment `runpod`, user `U003`, dan tag `tool-check`.
-   - NIK dan nomor HP tampil sebagai `***`.
-   - Setiap generation punya session ID yang sama dengan trace-nya.
+   Lalu cek trace yang tersimpan di project `helpdesk-runpod`:
+   ```bash
+   python -m scripts.check_langfuse --minutes 30
+   ```
+   Skrip ini mencetak `OK` untuk setiap trace yang punya user, session, environment `runpod`, trace name `helpdesk-agent`, dan tanpa NIK atau nomor HP yang tidak disamarkan. Jika muncul `X`, baca masalah yang dicetak di bawahnya.
 
    Cek juga sekali di Langfuse: halaman Evaluators tidak berisi baris "Legacy", dan Project Settings > Integrations tidak berisi ekspor Blob Storage, PostHog, atau Mixpanel. Jika ada, ikuti panduan migrasi Langfuse v4 sebelum memakai data dari ekspor itu.
 7. Jalankan agen:

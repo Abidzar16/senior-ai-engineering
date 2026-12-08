@@ -10,8 +10,8 @@ Aturan peringatan:
 
 Data dibaca dari GET /api/public/v2/observations. Langfuse Cloud menghapus API baca v3
 (/api/public/traces dan /api/public/observations) pada 16 November 2026. API v2 tidak punya
-daftar trace, jadi observasi dikelompokkan per traceId di sini. Data di API ini bisa terlambat
-beberapa menit sampai sekitar satu jam, jadi pakai jendela --minutes yang cukup lebar.
+daftar trace, jadi observasi dikelompokkan per traceId di sini. Dengan SDK v5, data biasanya
+muncul beberapa detik setelah percakapan.
 
 Peringatan dicetak ke konsol, ditulis ke RESULTS_DIR/alerts.jsonl, dan dikirim ke ALERT_WEBHOOK_URL jika diisi
 (misalnya webhook Slack, Discord, atau Teams).
@@ -44,7 +44,7 @@ def _parse(ts: str) -> datetime:
     return datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
 
-def fetch_observations(since: str) -> list[dict]:
+def fetch_observations(since: str, fields: str = "core,basic") -> list[dict]:
     """Semua observasi sejak `since` dari Langfuse API v2, mengikuti cursor sampai habis."""
     host = base_url()
     auth = (os.getenv("LANGFUSE_PUBLIC_KEY", ""), os.getenv("LANGFUSE_SECRET_KEY", ""))
@@ -52,7 +52,7 @@ def fetch_observations(since: str) -> list[dict]:
         raise SystemExit("Langfuse belum dikonfigurasi. Isi LANGFUSE_PUBLIC_KEY dan LANGFUSE_SECRET_KEY di .env.")
     rows, cursor = [], None
     while True:
-        params = {"fromStartTime": since, "fields": "core,basic", "limit": PAGE_LIMIT}
+        params = {"fromStartTime": since, "fields": fields, "limit": PAGE_LIMIT}
         if cursor:
             params["cursor"] = cursor
         resp = requests.get(f"{host}/api/public/v2/observations", auth=auth, params=params, timeout=30)
