@@ -67,7 +67,7 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    ```bash
    python -m scripts.check_langfuse --minutes 30
    ```
-   Skrip ini mencetak `OK` untuk setiap trace yang punya user, session, environment `runpod`, trace name `helpdesk-agent`, dan tanpa NIK atau nomor HP yang tidak disamarkan. Jika muncul `X`, baca masalah yang dicetak di bawahnya.
+   Skrip ini mencetak `OK` untuk setiap trace yang punya user, session, environment `runpod`, tag `runpod`, trace name `helpdesk-agent`, satu session yang sama untuk semua observasinya, dan tanpa NIK atau nomor HP yang tidak disamarkan. Jika muncul `X`, baca masalah yang dicetak di bawahnya.
 
    Cek juga sekali di Langfuse: halaman Evaluators tidak berisi baris "Legacy", dan Project Settings > Integrations tidak berisi ekspor Blob Storage, PostHog, atau Mixpanel. Jika ada, ikuti panduan migrasi Langfuse v4 sebelum memakai data dari ekspor itu.
 7. Jalankan agen:

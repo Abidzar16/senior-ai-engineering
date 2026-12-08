@@ -60,3 +60,9 @@ def test_eval_summary_trace_is_not_a_conversation_and_is_skipped():
     rows = [obs("LangGraph"), obs("eval-summary", trace="t9", userId=None, sessionId=None, traceName="eval-summary", tags=[])]
 
     assert problems(rows) == {"t1": []}
+
+
+def test_generation_with_another_session_than_its_trace_is_reported():
+    rows = [obs("LangGraph"), obs("ChatOpenAI", "GENERATION", sessionId="s-2")]
+
+    assert problems(rows) == {"t1": ["session berbeda dalam satu trace: ['s-1', 's-2']"]}

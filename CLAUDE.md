@@ -15,5 +15,5 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, created when nee
 ## Gotchas
 
 - Use `.venv/Scripts/python.exe` from the repo root. `ENV_FILE=.env.local-nim` selects the local NIM backend and its Langfuse project.
-- The first load of bge-m3 and the reranker takes 10 to 20 minutes on this laptop. Run evals, benchmarks and the agent with `run_in_background`.
+- The first load of bge-m3 and the reranker takes 9 to 20 minutes on this laptop. Run evals, benchmarks and the agent with `run_in_background`.
 - `pytest` skips tests that call a real model. Run them with `pytest -m live`.
