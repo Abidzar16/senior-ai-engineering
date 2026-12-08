@@ -5,6 +5,12 @@ set -euo pipefail
 
 MODEL="${MODEL_NAME:-Qwen/Qwen2.5-7B-Instruct}"
 PORT="${PORT:-8000}"
+# Kunci yang sama dengan yang dibaca agen dari .env. Tanpa kunci, vLLM tidak dijalankan.
+API_KEY="${VLLM_API_KEY:-$(grep -m1 '^VLLM_API_KEY=' .env 2>/dev/null | cut -d= -f2-)}"
+if [ -z "$API_KEY" ] || [ "$API_KEY" = "EMPTY" ]; then
+  echo "Isi VLLM_API_KEY di .env dengan string acak (lihat README langkah 2)." >&2
+  exit 1
+fi
 
 python -m vllm.entrypoints.openai.api_server \
   --model "$MODEL" \
@@ -14,4 +20,4 @@ python -m vllm.entrypoints.openai.api_server \
   --gpu-memory-utilization 0.85 \
   --enable-auto-tool-choice \
   --tool-call-parser hermes \
-  --api-key "${VLLM_API_KEY:-EMPTY}"
+  --api-key "$API_KEY"

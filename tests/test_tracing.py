@@ -1,3 +1,5 @@
+import pytest
+
 import config
 from monitoring import tracing
 
@@ -66,3 +68,14 @@ def test_base_url_prefers_langfuse_base_url_and_falls_back_to_the_old_host(monke
 
     monkeypatch.setenv("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com")
     assert tracing.base_url() == "https://us.cloud.langfuse.com"
+
+
+@pytest.mark.parametrize("text", ["NIK saya 20240003, HP 1111", "no telp 1111", "nomor 1111", "1111", " 1111 "])
+def test_phone_digits_after_a_keyword_or_as_a_bare_reply_are_masked(text):
+    assert "1111" not in tracing.mask_sensitive(text)
+
+
+def test_other_four_digit_numbers_stay_readable():
+    text = "Nomor tiket TKT-0001 dari 2026, nomor port 8080 gagal"
+
+    assert tracing.mask_sensitive(text) == text

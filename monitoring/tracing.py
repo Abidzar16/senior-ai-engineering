@@ -11,7 +11,13 @@ _SECRET_RE = re.compile(
 )
 # Data identitas yang diketik pengguna di chat: NIK (deret angka panjang) dan 4 digit terakhir HP.
 _LONG_NUMBER_RE = re.compile(r"\d{6,}")
-_PHONE_TAIL_RE = re.compile(r"((?:berakhiran|akhiran|digit terakhir)\D{0,20}?)\d{4}\b", re.IGNORECASE)
+# shortcut: kalimat bebas tanpa kata kunci ("angkanya 1111 ya") tetap lolos; tambah kata kunci jika muncul di trace.
+_PHONE_TAIL_RE = re.compile(
+    # "nomor" hanya jika langsung diikuti angka, supaya "nomor port 8080" tetap terbaca.
+    r"(\b(?:berakhiran|akhiran|digit terakhir|hp|telp|telepon)\D{0,20}?|\bnomor[\s:]*)(?<![-\d])\d{4}\b",
+    re.IGNORECASE,
+)
+_BARE_PHONE_TAIL_RE = re.compile(r"\s*\d{4}\s*")  # balasan yang isinya hanya 4 digit, misalnya "1111"
 _SENSITIVE_KEYS = ("token", "nik", "phone")
 
 
@@ -23,6 +29,7 @@ def mask_sensitive(data, **kwargs):
     if isinstance(data, str):
         masked = _SECRET_RE.sub(r"\1\2***", data)
         masked = _PHONE_TAIL_RE.sub(r"\1***", _LONG_NUMBER_RE.sub("***", masked))
+        masked = "***" if _BARE_PHONE_TAIL_RE.fullmatch(masked) else masked
         return masked.replace(config.ADMIN_APPROVAL_TOKEN, "***") if config.ADMIN_APPROVAL_TOKEN else masked
     if isinstance(data, dict):
         return {k: ("***" if any(s in str(k).lower() for s in _SENSITIVE_KEYS) else mask_sensitive(v))

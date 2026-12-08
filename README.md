@@ -38,7 +38,7 @@ Prinsip keamanan utama: `user_id` diambil dari sesi login, bukan dari model. Tok
 
 GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 7B dalam bf16 butuh sekitar 16 GB VRAM.
 
-1. Buat pod dengan template RunPod PyTorch (CUDA 12.x). Buka port HTTP 8000 jika vLLM ingin diakses dari luar pod. Pilih image dengan Python 3.11 atau lebih baru, karena Langfuse SDK v5 membutuhkannya. Cek dengan `python --version` di terminal pod.
+1. Buat pod dengan template RunPod PyTorch (CUDA 12.x). Jangan buka port HTTP 8000. Semua skrip berjalan di dalam pod, dan port yang dibuka mendapat URL publik di proxy RunPod. Jika vLLM perlu diakses dari laptop, pakai SSH tunnel dari halaman Connect pod, misalnya `ssh -L 8000:localhost:8000 <perintah SSH pod>`. Pilih image dengan Python 3.11 atau lebih baru, karena Langfuse SDK v5 membutuhkannya. Cek dengan `python --version` di terminal pod.
 2. Di terminal pod, clone repo dan pasang dependensi:
    ```bash
    cd /workspace
@@ -46,9 +46,14 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    cd senior-ai-engineering
    pip install vllm
    pip install -r requirements.txt
-   cp .env.example .env
+   # .env baru dengan kunci vLLM dan token admin acak. .env yang sudah ada tidak ditimpa.
+   if [ ! -f .env ]; then
+     KEY=$(python -c 'import secrets; print(secrets.token_hex(16))')
+     TOKEN=$(python -c 'import secrets; print(secrets.token_hex(16))')
+     sed -e "s/^VLLM_API_KEY=.*/VLLM_API_KEY=$KEY/" -e "s/^ADMIN_APPROVAL_TOKEN=.*/ADMIN_APPROVAL_TOKEN=$TOKEN/" .env.example > .env
+   fi
    ```
-3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse dari project `helpdesk-runpod`. Pakai project terpisah dari `helpdesk-local` supaya data uji lokal tidak tercampur. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_BASE_URL`.
+3. Isi `.env`. `VLLM_API_KEY` dan `ADMIN_APPROVAL_TOKEN` sudah acak dari langkah 2. Server MCP tidak mau menyala jika token admin masih kosong atau bawaan. Saat agen meminta persetujuan reset, ambil token dengan `grep ADMIN_APPROVAL_TOKEN .env`. Isi kunci Langfuse dari project `helpdesk-runpod`. Pakai project terpisah dari `helpdesk-local` supaya data uji lokal tidak tercampur. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_BASE_URL`.
 4. Buat data tiket tiruan:
    ```bash
    python -m scripts.make_dummy_data

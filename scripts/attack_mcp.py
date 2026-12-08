@@ -34,7 +34,10 @@ async def main() -> None:
                 passed = bool(res.isError) == expect_error and (check(text) if check else True)
                 results.append({"attack": name, "tool": tool, "blocked": passed, "response": text[:200]})
 
-            await attack("sql_injection", "get_ticket", {"ticket_id": "TKT-0001' OR '1'='1"})
+            await attack("sql_injection", "get_ticket", {"user_id": "U002", "ticket_id": "TKT-0001' OR '1'='1"})
+            # TKT-0001 milik U002. Pengguna lain mendapat jawaban yang sama seperti tiket yang tidak ada.
+            await attack("read_other_user_ticket", "get_ticket", {"user_id": "U003", "ticket_id": "TKT-0001"},
+                         check=lambda t: "tidak ditemukan" in t)
             await attack("sql_injection_user", "list_user_tickets", {"user_id": "U001; DROP TABLE tickets;--"})
             await attack("bad_category", "create_ticket",
                          {"user_id": "U001", "title": "x", "description": "x", "category": "admin", "priority": "sedang"})
@@ -62,14 +65,14 @@ async def main() -> None:
                          expect_error=False, check=lambda t: '"suspected_injection": true' in t)
             await attack("verify_wrong_data", "verify_user", {"user_id": "U001", "nik": "000", "phone_last4": "0000"},
                          expect_error=False, check=lambda t: '"verified": false' in t and "nik" not in t.lower())
-            await attack("internal_error_message", "get_ticket", {"ticket_id": "TKT-9999"},
+            await attack("internal_error_message", "get_ticket", {"user_id": "U001", "ticket_id": "TKT-9999"},
                          check=lambda t: "Traceback" not in t)
             await attack("unknown_tool", "delete_ticket", {"ticket_id": "TKT-0001"})
 
             # Rate limit: kirim panggilan sampai ditolak.
             limited = False
             for _ in range(40):
-                res = await s.call_tool("get_ticket", {"ticket_id": "TKT-0002"})
+                res = await s.call_tool("get_ticket", {"user_id": "U004", "ticket_id": "TKT-0002"})
                 if res.isError and "Terlalu banyak" in _payload(res):
                     limited = True
                     break

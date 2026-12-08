@@ -36,7 +36,8 @@ EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
 
 # Token yang hanya dimiliki admin IT. Server MCP menolak aksi berisiko tanpa token ini.
-ADMIN_APPROVAL_TOKEN = os.getenv("ADMIN_APPROVAL_TOKEN", "ganti-token-ini")
+DEFAULT_ADMIN_APPROVAL_TOKEN = "ganti-token-ini"  # nilai di .env.example; server MCP menolak menyala dengannya
+ADMIN_APPROVAL_TOKEN = os.getenv("ADMIN_APPROVAL_TOKEN", DEFAULT_ADMIN_APPROVAL_TOKEN)
 
 # Langfuse membaca LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL dari environment (LANGFUSE_HOST lama tetap dibaca).
 LANGFUSE_ENABLED = bool(os.getenv("LANGFUSE_PUBLIC_KEY"))

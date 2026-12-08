@@ -10,6 +10,10 @@ cd senior-ai-engineering
 pip install -U pip
 pip install vllm
 pip install -r requirements.txt
-cp -n .env.example .env || true
+if [ ! -f .env ]; then  # .env yang sudah ada tidak ditimpa
+  KEY=$(python -c 'import secrets; print(secrets.token_hex(16))')
+  TOKEN=$(python -c 'import secrets; print(secrets.token_hex(16))')
+  sed -e "s/^VLLM_API_KEY=.*/VLLM_API_KEY=$KEY/" -e "s/^ADMIN_APPROVAL_TOKEN=.*/ADMIN_APPROVAL_TOKEN=$TOKEN/" .env.example > .env
+fi
 python -m scripts.make_dummy_data
 echo "Selesai. Isi .env, lalu jalankan: bash serving/start_vllm.sh"

@@ -63,11 +63,13 @@ def verify_user(user_id: str, nik: str, phone_last4: str, now: datetime | None =
     return {"verified": ok, "name": row["name"] if ok else None}
 
 
-def get_ticket(ticket_id: str) -> dict:
+def get_ticket(user_id: str, ticket_id: str) -> dict:
+    """Tiket milik user_id. Tiket orang lain dijawab sama seperti tiket yang tidak ada, supaya tidak bisa dipetakan."""
+    _check_user(user_id)
     if not TICKET_ID_RE.match(ticket_id or ""):
         raise ValidationError("ticket_id harus berformat TKT-0000.")
     with closing(_conn()) as conn:
-        row = conn.execute("SELECT * FROM tickets WHERE ticket_id = ?", (ticket_id,)).fetchone()
+        row = conn.execute("SELECT * FROM tickets WHERE ticket_id = ? AND user_id = ?", (ticket_id, user_id)).fetchone()
     if not row:
         raise ValidationError(f"Tiket {ticket_id} tidak ditemukan.")
     return dict(row)
@@ -104,7 +106,7 @@ def create_ticket(user_id: str, title: str, description: str, category: str, pri
             "VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
             (ticket_id, user_id, title, description, category, priority, _now()),
         )
-    return get_ticket(ticket_id)
+    return get_ticket(user_id, ticket_id)
 
 
 def reset_password(user_id: str, ticket_id: str, approval_token: str, approved_by: str,
@@ -114,8 +116,8 @@ def reset_password(user_id: str, ticket_id: str, approval_token: str, approved_b
     if not hmac.compare_digest(approval_token or "", config.ADMIN_APPROVAL_TOKEN):
         raise ApprovalError("Persetujuan admin tidak sah. Reset password dibatalkan.")
     _check_user(user_id)
-    ticket = get_ticket(ticket_id)
-    if ticket["user_id"] != user_id or ticket["category"] != "akun":
+    ticket = get_ticket(user_id, ticket_id)  # tiket orang lain sudah ditolak di sini sebagai "tidak ditemukan"
+    if ticket["category"] != "akun":
         raise ValidationError("Reset hanya boleh untuk tiket kategori akun milik pengguna yang sama.")
     ts = _now(now)
     with closing(_conn()) as conn, conn:

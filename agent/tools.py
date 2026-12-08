@@ -42,9 +42,9 @@ def verify_user(nik: str, phone_last4: str, config: RunnableConfig) -> str:
 
 
 @tool
-def get_ticket_status(ticket_id: str) -> str:
-    """Cek status satu tiket berdasarkan ID, format TKT-0000."""
-    return call_tool("get_ticket", {"ticket_id": ticket_id})
+def get_ticket_status(ticket_id: str, config: RunnableConfig) -> str:
+    """Cek status satu tiket milik pengguna yang sedang chat, format TKT-0000."""
+    return call_tool("get_ticket", {"user_id": _uid(config), "ticket_id": ticket_id})
 
 
 @tool

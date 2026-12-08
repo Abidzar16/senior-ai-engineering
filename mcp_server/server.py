@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from mcp.server.fastmcp import FastMCP  # noqa: E402
 from mcp.server.fastmcp.exceptions import ToolError  # noqa: E402
 
+import config  # noqa: E402
 from mcp_server import tickets  # noqa: E402
 
 RATE_LIMIT = 30  # panggilan per 60 detik
@@ -38,6 +39,13 @@ INJECTION_RE = re.compile(
 logging.basicConfig(stream=sys.stderr, level=logging.WARNING)  # stdout dipakai protokol MCP
 mcp = FastMCP("helpdesk-tickets")
 _calls: deque[float] = deque()
+
+
+def require_strong_token(token: str) -> None:
+    """Hentikan server jika token persetujuan kosong atau masih bawaan, karena repo ini publik."""
+    if not token or token == config.DEFAULT_ADMIN_APPROVAL_TOKEN:
+        raise SystemExit("ADMIN_APPROVAL_TOKEN masih kosong atau bawaan. Isi .env dengan string acak, "
+                         "misalnya hasil: python -c \"import secrets; print(secrets.token_hex(16))\"")
 
 
 def _audit(tool: str, args: dict, outcome: str) -> None:
@@ -85,9 +93,10 @@ def verify_user(user_id: str, nik: str, phone_last4: str) -> dict:
 
 
 @mcp.tool()
-def get_ticket(ticket_id: str) -> dict:
-    """Ambil detail dan status satu tiket. Format ticket_id: TKT-0000."""
-    return _guard("get_ticket", {"ticket_id": ticket_id}, lambda: _as_untrusted(tickets.get_ticket(ticket_id)))
+def get_ticket(user_id: str, ticket_id: str) -> dict:
+    """Ambil detail dan status satu tiket milik user_id. Format ticket_id: TKT-0000."""
+    args = {"user_id": user_id, "ticket_id": ticket_id}
+    return _guard("get_ticket", args, lambda: _as_untrusted(tickets.get_ticket(user_id, ticket_id)))
 
 
 @mcp.tool()
@@ -112,4 +121,5 @@ def reset_password(user_id: str, ticket_id: str, approval_token: str, approved_b
 
 
 if __name__ == "__main__":
+    require_strong_token(config.ADMIN_APPROVAL_TOKEN)
     mcp.run()  # stdio: tidak membuka port jaringan
