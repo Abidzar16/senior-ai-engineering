@@ -48,7 +48,7 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    pip install -r requirements.txt
    cp .env.example .env
    ```
-3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_BASE_URL`.
+3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse dari project `helpdesk-runpod`. Pakai project terpisah dari `helpdesk-local` supaya data uji lokal tidak tercampur. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_BASE_URL`.
 4. Buat data tiket tiruan:
    ```bash
    python -m scripts.make_dummy_data
@@ -62,6 +62,13 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    python -m evals.tool_calling_check
    ```
    Lanjutkan hanya jika hasilnya `HASIL: LULUS` (keempat cek lolos). Jika gagal, lihat "Model cadangan" di bawah.
+
+   Lalu buka halaman Traces di project `helpdesk-runpod` dan cek tiga hal:
+   - Trace `helpdesk-agent` muncul dengan environment `runpod`, user `U003`, dan tag `tool-check`.
+   - NIK dan nomor HP tampil sebagai `***`.
+   - Setiap generation punya session ID yang sama dengan trace-nya.
+
+   Cek juga sekali di Langfuse: halaman Evaluators tidak berisi baris "Legacy", dan Project Settings > Integrations tidak berisi ekspor Blob Storage, PostHog, atau Mixpanel. Jika ada, ikuti panduan migrasi Langfuse v4 sebelum memakai data dari ekspor itu.
 7. Jalankan agen:
    ```bash
    python -m agent.run --user U003 --thread demo-1
