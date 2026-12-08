@@ -1,12 +1,13 @@
+# Butuh Python 3.11 atau lebih baru (syarat Langfuse SDK v5).
 # vLLM dipasang terpisah di pod GPU: pip install vllm
 langgraph>=0.4
 langgraph-checkpoint-sqlite>=2.0
 langchain>=0.3
-langchain-core>=0.3
+langchain-core>=1
 langchain-openai>=0.3
 openai>=1.50
 mcp>=1.9,<2
-langfuse>=3.0,<4
+langfuse>=5.3,<6
 rank-bm25>=0.2.2
 sentence-transformers>=3.0
 numpy

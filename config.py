@@ -38,7 +38,7 @@ RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
 # Token yang hanya dimiliki admin IT. Server MCP menolak aksi berisiko tanpa token ini.
 ADMIN_APPROVAL_TOKEN = os.getenv("ADMIN_APPROVAL_TOKEN", "ganti-token-ini")
 
-# Langfuse membaca LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST dari environment.
+# Langfuse membaca LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL dari environment (LANGFUSE_HOST lama tetap dibaca).
 LANGFUSE_ENABLED = bool(os.getenv("LANGFUSE_PUBLIC_KEY"))
 ALERT_LATENCY_SECONDS = float(os.getenv("ALERT_LATENCY_SECONDS", "20"))
 ALERT_WEBHOOK_URL = os.getenv("ALERT_WEBHOOK_URL", "")

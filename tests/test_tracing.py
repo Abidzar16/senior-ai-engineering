@@ -57,3 +57,12 @@ def test_identity_data_inside_langchain_message_objects_is_masked():
     text = str(masked)
     assert "20240003" not in text and "berakhiran 1111" not in text
     assert "lupa password" in text
+
+
+def test_base_url_prefers_langfuse_base_url_and_falls_back_to_the_old_host(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_HOST", "https://jp.cloud.langfuse.com/")
+    monkeypatch.delenv("LANGFUSE_BASE_URL", raising=False)
+    assert tracing.base_url() == "https://jp.cloud.langfuse.com"
+
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com")
+    assert tracing.base_url() == "https://us.cloud.langfuse.com"

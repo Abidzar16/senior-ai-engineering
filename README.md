@@ -38,7 +38,7 @@ Prinsip keamanan utama: `user_id` diambil dari sesi login, bukan dari model. Tok
 
 GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 7B dalam bf16 butuh sekitar 16 GB VRAM.
 
-1. Buat pod dengan template RunPod PyTorch (CUDA 12.x). Buka port HTTP 8000 jika vLLM ingin diakses dari luar pod.
+1. Buat pod dengan template RunPod PyTorch (CUDA 12.x). Buka port HTTP 8000 jika vLLM ingin diakses dari luar pod. Pilih image dengan Python 3.11 atau lebih baru, karena Langfuse SDK v5 membutuhkannya. Cek dengan `python --version` di terminal pod.
 2. Di terminal pod, clone repo dan pasang dependensi:
    ```bash
    cd /workspace
@@ -48,7 +48,7 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    pip install -r requirements.txt
    cp .env.example .env
    ```
-3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_HOST`.
+3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_BASE_URL`.
 4. Buat data tiket tiruan:
    ```bash
    python -m scripts.make_dummy_data

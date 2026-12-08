@@ -29,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 import config
+from monitoring.tracing import base_url
 
 ERROR_RATE_THRESHOLD = 0.2
 RISKY_TOOL = "reset_password"
@@ -45,7 +46,7 @@ def _parse(ts: str) -> datetime:
 
 def fetch_observations(since: str) -> list[dict]:
     """Semua observasi sejak `since` dari Langfuse API v2, mengikuti cursor sampai habis."""
-    host = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com").rstrip("/")
+    host = base_url()
     auth = (os.getenv("LANGFUSE_PUBLIC_KEY", ""), os.getenv("LANGFUSE_SECRET_KEY", ""))
     if not all(auth):
         raise SystemExit("Langfuse belum dikonfigurasi. Isi LANGFUSE_PUBLIC_KEY dan LANGFUSE_SECRET_KEY di .env.")

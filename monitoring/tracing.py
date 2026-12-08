@@ -1,6 +1,7 @@
 """Integrasi Langfuse: callback tracing dan masking data rahasia."""
 from __future__ import annotations
 
+import os
 import re
 
 import config
@@ -36,15 +37,29 @@ def mask_sensitive(data, **kwargs):
     return data
 
 
+TRACE_NAME = "helpdesk-agent"
 _client = None
+
+
+def base_url() -> str:
+    """LANGFUSE_BASE_URL dipakai SDK v5. LANGFUSE_HOST masih dibaca untuk file .env lama."""
+    return (os.getenv("LANGFUSE_BASE_URL") or os.getenv("LANGFUSE_HOST") or "https://cloud.langfuse.com").rstrip("/")
+
+
+def make_client(span_exporter=None):
+    """Client Langfuse SDK v5. span_exporter hanya untuk tes (misalnya ekspor ke memori)."""
+    from langfuse import Langfuse
+
+    return Langfuse(
+        public_key=os.getenv("LANGFUSE_PUBLIC_KEY"), secret_key=os.getenv("LANGFUSE_SECRET_KEY"),
+        base_url=base_url(), mask=mask_sensitive, environment=config.RUN_ENV, span_exporter=span_exporter,
+    )
 
 
 def get_client():
     global _client
     if _client is None and config.LANGFUSE_ENABLED:
-        from langfuse import Langfuse
-
-        _client = Langfuse(mask=mask_sensitive)
+        _client = make_client()
     return _client
 
 
@@ -53,15 +68,24 @@ def langfuse_callbacks() -> list:
         return []
     from langfuse.langchain import CallbackHandler
 
-    return [CallbackHandler()]
+    return [CallbackHandler(public_key=os.getenv("LANGFUSE_PUBLIC_KEY"))]
 
 
 def run_config(user_id: str, thread_id: str, tags: list[str] | None = None) -> dict:
-    """RunnableConfig untuk graph: thread untuk checkpoint, user, dan metadata Langfuse."""
+    """RunnableConfig untuk graph: thread untuk checkpoint, user, dan atribut trace Langfuse.
+
+    CallbackHandler membaca kunci langfuse_* dari root run LangGraph dan meneruskannya ke semua
+    observasi anak, termasuk generation yang menanggung biaya.
+    """
     return {
         "configurable": {"thread_id": thread_id, "user_id": user_id},
         "callbacks": langfuse_callbacks(),
-        "metadata": {"langfuse_user_id": user_id, "langfuse_session_id": thread_id, "langfuse_tags": [*(tags or ["helpdesk"]), config.RUN_ENV]},
+        "metadata": {
+            "langfuse_user_id": user_id,
+            "langfuse_session_id": thread_id,
+            "langfuse_tags": [*(tags or ["helpdesk"]), config.RUN_ENV],
+            "langfuse_trace_name": TRACE_NAME,
+        },
     }
 
 

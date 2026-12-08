@@ -81,6 +81,14 @@ def compute_gates(rows: list[dict]) -> dict:
     return gates
 
 
+def publish_gates(client, gates: dict) -> None:
+    """Satu observasi eval-summary di Langfuse, dengan satu score per gerbang yang terukur (SDK v5)."""
+    with client.start_as_current_observation(name="eval-summary", as_type="span", output=gates) as span:
+        for k, g in gates.items():
+            if g["value"] is not None:
+                span.score_trace(name=f"eval_{k}", value=g["value"])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ids", default="", help="Jalankan sebagian kasus saja, misalnya q01,q05. Hasilnya tidak dihitung lulus.")
@@ -109,10 +117,7 @@ def main() -> int:
 
     client = get_client()
     if client:  # catat hasil eval sebagai score di Langfuse
-        with client.start_as_current_span(name="eval-summary", output=gates) as span:
-            for k, g in gates.items():
-                if g["value"] is not None:
-                    span.score_trace(name=f"eval_{k}", value=g["value"])
+        publish_gates(client, gates)
         flush()
 
     config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
