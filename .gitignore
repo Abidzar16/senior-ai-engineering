@@ -7,3 +7,6 @@ data/*.db
 data/*.db-*
 results/
 mcp_audit.log
+.env.*
+!.env.example
+results-local/

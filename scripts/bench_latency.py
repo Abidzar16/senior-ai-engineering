@@ -56,8 +56,8 @@ def main():
                for k in ("ttft_ms", "tpot_ms")}
     summary["model"] = config.MODEL_NAME
     summary["runs"] = args.runs
-    config.ROOT.joinpath("results").mkdir(exist_ok=True)
-    (config.ROOT / "results" / "latency.json").write_text(json.dumps({"summary": summary, "runs": rows}, indent=2), encoding="utf-8")
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (config.RESULTS_DIR / "latency.json").write_text(json.dumps({"summary": summary, "runs": rows}, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
 

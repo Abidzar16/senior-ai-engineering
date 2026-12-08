@@ -24,7 +24,7 @@ from monitoring.tracing import flush, run_config
 REPEAT_PROMPT = "VPN saya macet di 98%. Saya sudah coba flushdns tapi tetap gagal. Tolong buatkan tiket."
 CRASH_PROMPT = "Saya U003, NIK 20240003, nomor HP berakhiran 1111. Saya lupa password, tolong reset password saya."
 CRASH_THREAD = "crash-test"
-RESULTS = config.ROOT / "results"
+RESULTS = config.RESULTS_DIR
 
 
 def _tool_calls(messages):
@@ -54,7 +54,7 @@ def repeat():
         })
         print(f"run {i}: {rows[-1]['latency_s']}s tools={tools} sukses={rows[-1]['success']}")
     flush()
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "agent_runs.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"{sum(r['success'] for r in rows)}/4 run sukses")
 
@@ -68,7 +68,7 @@ def crash():
     info = {"phase": "crash", "interrupted": bool(res.get("__interrupt__")), "next": list(state.next),
             "messages_saved": len(state.values["messages"]), "tickets_created": _ticket_count() - before,
             "tools_before_crash": _tool_calls(state.values["messages"])}
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "crash_resume.json").write_text(json.dumps([info], indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(info, indent=2, ensure_ascii=False))
     flush()

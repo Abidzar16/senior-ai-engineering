@@ -1,11 +1,16 @@
-"""Konfigurasi bersama. Semua nilai dibaca dari environment atau file .env."""
+"""Konfigurasi bersama. Semua nilai dibaca dari environment atau file .env.
+
+ENV_FILE memilih file lain, misalnya ENV_FILE=.env.local-ollama untuk testing lokal.
+Variabel yang sudah ada di environment tidak ditimpa oleh isi file.
+"""
 import os
 from pathlib import Path
 
 try:
     from dotenv import load_dotenv
 
-    load_dotenv(Path(__file__).parent / ".env")
+    _env_file = Path(os.getenv("ENV_FILE", ".env"))
+    load_dotenv(_env_file if _env_file.is_absolute() else Path(__file__).parent / _env_file)
 except ImportError:
     pass
 
@@ -33,3 +38,10 @@ ADMIN_APPROVAL_TOKEN = os.getenv("ADMIN_APPROVAL_TOKEN", "ganti-token-ini")
 LANGFUSE_ENABLED = bool(os.getenv("LANGFUSE_PUBLIC_KEY"))
 ALERT_LATENCY_SECONDS = float(os.getenv("ALERT_LATENCY_SECONDS", "20"))
 ALERT_WEBHOOK_URL = os.getenv("ALERT_WEBHOOK_URL", "")
+
+# Folder hasil ukur. Testing lokal memakai folder lain supaya tidak tercampur dengan angka RunPod.
+RESULTS_DIR = Path(os.getenv("RESULTS_DIR", ROOT / "results"))
+if not RESULTS_DIR.is_absolute():
+    RESULTS_DIR = ROOT / RESULTS_DIR
+# Tag lingkungan untuk trace Langfuse, misalnya "runpod" atau "local".
+RUN_ENV = os.getenv("RUN_ENV", "runpod")

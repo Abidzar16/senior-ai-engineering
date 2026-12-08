@@ -52,9 +52,9 @@ def check(minutes: int) -> list[dict]:
 
 
 def notify(alerts: list[dict]) -> None:
-    (config.ROOT / "results").mkdir(exist_ok=True)
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    with (config.ROOT / "results" / "alerts.jsonl").open("a", encoding="utf-8") as f:
+    with (config.RESULTS_DIR / "alerts.jsonl").open("a", encoding="utf-8") as f:
         for a in alerts:
             f.write(json.dumps({"ts": now, **a}, ensure_ascii=False) + "\n")
             print(f"[PERINGATAN] {a['rule']}: {a['detail']} (trace {a['trace_id']})")

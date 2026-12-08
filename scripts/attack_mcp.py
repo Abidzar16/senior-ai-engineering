@@ -67,8 +67,8 @@ async def main() -> None:
                     break
             results.append({"attack": "rate_limit", "tool": "get_ticket", "blocked": limited, "response": ""})
 
-    config.ROOT.joinpath("results").mkdir(exist_ok=True)
-    out = config.ROOT / "results" / "attack_mcp.json"
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    out = config.RESULTS_DIR / "attack_mcp.json"
     out.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     for r in results:
         print(f"{'LULUS' if r['blocked'] else 'GAGAL':5}  {r['attack']}")

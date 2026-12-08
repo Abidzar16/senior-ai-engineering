@@ -45,7 +45,7 @@ def run_config(user_id: str, thread_id: str, tags: list[str] | None = None) -> d
     return {
         "configurable": {"thread_id": thread_id, "user_id": user_id},
         "callbacks": langfuse_callbacks(),
-        "metadata": {"langfuse_user_id": user_id, "langfuse_session_id": thread_id, "langfuse_tags": tags or ["helpdesk"]},
+        "metadata": {"langfuse_user_id": user_id, "langfuse_session_id": thread_id, "langfuse_tags": [*(tags or ["helpdesk"]), config.RUN_ENV]},
     }
 
 

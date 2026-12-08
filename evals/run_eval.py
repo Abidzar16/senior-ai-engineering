@@ -88,9 +88,9 @@ def main() -> int:
                 span.score_trace(name=f"eval_{k}", value=g["value"])
         flush()
 
-    (config.ROOT / "results").mkdir(exist_ok=True)
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     report = {"passed": passed, "gates": gates, "cases": rows}
-    (config.ROOT / "results" / "eval_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    (config.RESULTS_DIR / "eval_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print("\nGERBANG EVAL")
     for k, g in gates.items():
         print(f"  {'LULUS' if g['pass'] else 'GAGAL':5} {k}: {g['value']:.2f} (ambang {g['threshold']:.2f})")
