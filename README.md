@@ -83,7 +83,39 @@ Jalankan dari root repo saat vLLM aktif. Semua hasil masuk ke folder `results/`.
 
 Uji serangan MCP (d) dan bench recall dengan BM25 tidak membutuhkan GPU.
 
+Untuk pengecekan cepat, `python -m evals.run_eval --ids q01,q05` menjalankan sebagian kasus saja. Hasilnya ditulis ke `eval_report_subset.json` dan tidak dihitung sebagai hasil gerbang resmi.
+
 Untuk membuktikan peringatan menyala, turunkan ambang sementara, misalnya `ALERT_LATENCY_SECONDS=1`, jalankan satu percakapan, lalu jalankan `monitoring.alerts`. Ambil screenshot dashboard Langfuse dan output peringatannya.
+
+## Testing lokal (opsional)
+
+Bagian ini tidak wajib untuk menjalankan ulang sistem di RunPod. Gunakan untuk debugging di laptop sebelum memakai GPU berbayar. Angka laporan (a sampai f) tetap diambil dari RunPod dengan vLLM, karena model, latensi, dan perilaku agen di lokal berbeda.
+
+1. Pasang dependensi development:
+   ```bash
+   pip install -r requirements-dev.txt
+   ```
+2. Pilih backend model lokal. Kedua file di bawah dibuat dari `.env.example` dan sudah di-ignore oleh git:
+   - `.env.local-ollama`: Ollama di laptop dengan `qwen2.5:7b` (kuantisasi 4-bit, sekitar 4,7 GB VRAM). Jalankan dulu `ollama pull qwen2.5:7b`.
+   - `.env.local-nim`: NVIDIA NIM hosted di build.nvidia.com. Isi `VLLM_API_KEY` dengan kunci API NVIDIA Anda. Batas rate akun gratis sekitar 40 permintaan per menit.
+
+   Isi juga kunci Langfuse di file yang dipakai. Kedua file memakai `RUN_ENV=local` dan `RESULTS_DIR=results-local`, jadi trace diberi tag `local` dan hasil tidak menimpa folder `results/`.
+3. Jalankan tes cepat. Tes ini tidak butuh GPU, jaringan, atau model:
+   ```bash
+   pytest
+   ```
+4. Cek apakah model mendukung tool calling dengan benar. Model hanya dipakai jika lolos keempat cek (memanggil `search_kb`, argumen valid, sitasi SOP, sampai ke persetujuan admin):
+   ```bash
+   ENV_FILE=.env.local-ollama python -m evals.tool_calling_check
+   ENV_FILE=.env.local-ollama pytest -m live
+   ```
+   Di PowerShell, set variabelnya dulu: `$env:ENV_FILE=".env.local-ollama"`.
+5. Coba agen secara interaktif di notebook Marimo. Pilih backend di bagian atas notebook:
+   ```bash
+   marimo edit notebooks/playground.py
+   ```
+
+Skrip lain (`agent.run`, `evals.run_eval`, `scripts.*`) juga bisa dijalankan dengan `ENV_FILE` yang sama.
 
 ## Data tiruan
 
@@ -97,3 +129,5 @@ Untuk membuktikan peringatan menyala, turunkan ambang sementara, misalnya `ALERT
 - Checkpoint dan memori memakai SQLite. Ini cukup untuk satu pod. Untuk banyak instance, ganti dengan Postgres.
 - Reranker menambah latensi retrieval, tetapi menaikkan recall untuk pertanyaan parafrase. Lihat angka di `results/recall.json`.
 - Token persetujuan tersimpan di checkpoint saat resume. Untuk produksi, gunakan token sekali pakai yang kedaluwarsa cepat.
+- Server MCP menolak reset password tanpa `verify_user` yang berhasil dalam 15 menit terakhir. Aturan ini tidak hanya ada di prompt, sehingga model yang salah urutan tetap tidak bisa mereset akun. Akibatnya, pengguna harus verifikasi ulang jika persetujuan admin terlambat lebih dari 15 menit.
+- Testing lokal memakai Ollama atau NVIDIA NIM, bukan vLLM. Iterasi jadi murah dan tidak butuh GPU sewaan, tetapi angka lokal tidak sama dengan produksi. Karena itu, semua angka laporan diambil ulang di RunPod.
