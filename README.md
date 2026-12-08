@@ -48,7 +48,7 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    pip install -r requirements.txt
    cp .env.example .env
    ```
-3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse.
+3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_HOST`.
 4. Buat data tiket tiruan:
    ```bash
    python -m scripts.make_dummy_data
@@ -57,7 +57,12 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    ```bash
    bash serving/start_vllm.sh
    ```
-6. Jalankan agen:
+6. Sebelum mengukur apa pun, cek apakah model bisa memanggil tool dengan benar:
+   ```bash
+   python -m evals.tool_calling_check
+   ```
+   Lanjutkan hanya jika hasilnya `HASIL: LULUS` (keempat cek lolos). Jika gagal, lihat "Model cadangan" di bawah.
+7. Jalankan agen:
    ```bash
    python -m agent.run --user U003 --thread demo-1
    ```
@@ -66,6 +71,17 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
 Pertama kali dijalankan, model embedding dan reranker (bge-m3, bge-reranker-v2-m3) diunduh otomatis dari Hugging Face.
 
 Matikan (stop) pod setiap selesai. Simpan perubahan kode dengan `git push`, bukan hanya di dalam pod.
+
+### Model cadangan
+
+Jika Qwen2.5-7B-Instruct gagal di langkah 6, coba model berikut di pod yang sama, berurutan. Pakai model pertama yang lolos keempat cek. Untuk setiap model, hentikan vLLM, ubah `.env`, jalankan ulang `bash serving/start_vllm.sh`, lalu ulangi langkah 6.
+
+| Urutan | `MODEL_NAME` | `LLM_EXTRA_BODY` | Perkiraan VRAM (bf16, konteks 16k) |
+|---|---|---|---|
+| 1 | `Qwen/Qwen3-8B` | `{"chat_template_kwargs": {"enable_thinking": false}}` | sekitar 19 GB, pas-pasan di A5000 24 GB |
+| 2 | `Qwen/Qwen3-4B-Instruct-2507` | kosong (model ini tidak punya mode thinking) | sekitar 11 GB |
+
+Kedua model memakai parser `hermes` yang sudah ada di `serving/start_vllm.sh`. Angka VRAM adalah perkiraan, bukan hasil ukur. Jika vLLM kehabisan memori, turunkan `--max-model-len`.
 
 ## Mengukur angka untuk laporan
 
@@ -83,7 +99,52 @@ Jalankan dari root repo saat vLLM aktif. Semua hasil masuk ke folder `results/`.
 
 Uji serangan MCP (d) dan bench recall dengan BM25 tidak membutuhkan GPU.
 
+Untuk pengecekan cepat, `python -m evals.run_eval --ids q01,q05` menjalankan sebagian kasus saja. Hasilnya ditulis ke `eval_report_subset.json` dan tidak dihitung sebagai hasil gerbang resmi.
+
 Untuk membuktikan peringatan menyala, turunkan ambang sementara, misalnya `ALERT_LATENCY_SECONDS=1`, jalankan satu percakapan, lalu jalankan `monitoring.alerts`. Ambil screenshot dashboard Langfuse dan output peringatannya.
+
+`monitoring.alerts` membaca data dari Langfuse API v2 (`/api/public/v2/observations`). Data di API ini bisa terlambat beberapa menit sampai sekitar satu jam setelah percakapan. Jika belum ada peringatan, tunggu, lalu jalankan lagi dengan jendela lebih lebar, misalnya `--minutes 120`.
+
+## Testing lokal (opsional)
+
+Bagian ini tidak wajib untuk menjalankan ulang sistem di RunPod. Gunakan untuk debugging di laptop sebelum memakai GPU berbayar. Angka laporan (a sampai f) tetap diambil dari RunPod dengan vLLM, karena model, latensi, dan perilaku agen di lokal berbeda.
+
+1. Pasang dependensi development:
+   ```bash
+   pip install -r requirements-dev.txt
+   ```
+2. Pilih backend model lokal. Kedua file di bawah dibuat dari `.env.example` dan sudah di-ignore oleh git:
+   - `.env.local-nim` (backend utama): NVIDIA NIM hosted di build.nvidia.com dengan `nvidia/nemotron-3.5-bolt-e4b`. Isi `VLLM_API_KEY` dengan kunci API NVIDIA Anda. Batas rate akun gratis sekitar 40 permintaan per menit.
+   - `.env.local-ollama`: Ollama di laptop dengan `qwen2.5:7b` (kuantisasi 4-bit, sekitar 4,7 GB VRAM). Jalankan dulu `ollama pull qwen2.5:7b`.
+
+   Hasil smoke test lokal pada 8 Desember 2026:
+
+   | Model | Hasil |
+   |---|---|
+   | `nvidia/nemotron-3.5-bolt-e4b` (NIM) | Lolos 4 dari 4 cek |
+   | `nvidia/nemotron-3.5-lightning-30b-a3b` (NIM) | Lolos 4 dari 4 cek |
+   | `qwen2.5:7b` (Ollama, 4-bit) | Gagal 4 dari 4 cek. Model menulis tool call sebagai teks biasa, jadi tidak ada tool yang benar-benar dipanggil |
+   | `qwen/qwen2.5-7b-instruct`, `meta/llama-3.1-8b-instruct` (NIM) | Tidak tersedia (HTTP 404 dan 410) |
+
+   Model lokal tidak sama dengan model produksi. Hasil ini tidak membuktikan perilaku Qwen2.5-7B bf16 di vLLM. Langkah 6 di RunPod yang membuktikannya.
+
+   Isi juga kunci Langfuse di file yang dipakai. Kedua file memakai `RUN_ENV=local` dan `RESULTS_DIR=results-local`, jadi trace diberi tag `local` dan hasil tidak menimpa folder `results/`.
+3. Jalankan tes cepat. Tes ini tidak butuh GPU, jaringan, atau model:
+   ```bash
+   pytest
+   ```
+4. Cek apakah model mendukung tool calling dengan benar. Model hanya dipakai jika lolos keempat cek (memanggil `search_kb`, argumen valid, sitasi SOP, sampai ke persetujuan admin):
+   ```bash
+   ENV_FILE=.env.local-nim python -m evals.tool_calling_check
+   ENV_FILE=.env.local-nim pytest -m live
+   ```
+   Di PowerShell, set variabelnya dulu: `$env:ENV_FILE=".env.local-nim"`.
+5. Coba agen secara interaktif di notebook Marimo. Pilih backend di bagian atas notebook:
+   ```bash
+   marimo edit notebooks/playground.py
+   ```
+
+Skrip lain (`agent.run`, `evals.run_eval`, `scripts.*`) juga bisa dijalankan dengan `ENV_FILE` yang sama.
 
 ## Data tiruan
 
@@ -97,3 +158,5 @@ Untuk membuktikan peringatan menyala, turunkan ambang sementara, misalnya `ALERT
 - Checkpoint dan memori memakai SQLite. Ini cukup untuk satu pod. Untuk banyak instance, ganti dengan Postgres.
 - Reranker menambah latensi retrieval, tetapi menaikkan recall untuk pertanyaan parafrase. Lihat angka di `results/recall.json`.
 - Token persetujuan tersimpan di checkpoint saat resume. Untuk produksi, gunakan token sekali pakai yang kedaluwarsa cepat.
+- Server MCP menolak reset password tanpa `verify_user` yang berhasil dalam 15 menit terakhir. Aturan ini tidak hanya ada di prompt, sehingga model yang salah urutan tetap tidak bisa mereset akun. Akibatnya, pengguna harus verifikasi ulang jika persetujuan admin terlambat lebih dari 15 menit.
+- Testing lokal memakai Ollama atau NVIDIA NIM, bukan vLLM. Iterasi jadi murah dan tidak butuh GPU sewaan, tetapi angka lokal tidak sama dengan produksi. Karena itu, semua angka laporan diambil ulang di RunPod.

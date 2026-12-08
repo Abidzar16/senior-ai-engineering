@@ -1,0 +1,4 @@
+# Hanya untuk testing lokal. Tidak dipasang di RunPod.
+-r requirements.txt
+pytest>=8
+marimo>=0.10

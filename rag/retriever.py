@@ -9,6 +9,7 @@ Alur:
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -56,23 +57,30 @@ def load_chunks() -> list[Chunk]:
 
 
 class HybridRetriever:
-    def __init__(self, use_dense: bool = True):
+    def __init__(self, use_dense: bool = True, embedder=None, reranker=None):
+        """embedder dan reranker bisa diganti objek lain dengan method encode/predict, misalnya untuk tes."""
         self.chunks = load_chunks()
         self.bm25 = BM25Okapi([_tokenize(c.text) for c in self.chunks])
         self.use_dense = use_dense and config.EMBED_MODEL.lower() != "none"
-        self._embedder = None
+        self._embedder = embedder
         self._doc_emb = None
-        self._reranker = None
+        self._reranker = reranker
 
     # ---- dense ----
     def _ensure_dense(self) -> None:
         if self._doc_emb is not None:
             return
-        from sentence_transformers import SentenceTransformer
+        if self._embedder is None:
+            from sentence_transformers import SentenceTransformer
 
-        self._embedder = SentenceTransformer(config.EMBED_MODEL)
-        cache = config.INDEX_DIR / "embeddings.npy"
-        if cache.exists() and np.load(cache).shape[0] == len(self.chunks):
+            self._embedder = SentenceTransformer(config.EMBED_MODEL)
+        # Nama file cache memuat hash isi chunk dan nama model. Mengubah satu kata di SOP
+        # atau mengganti model embedding otomatis membuat cache baru.
+        digest = hashlib.sha256(config.EMBED_MODEL.encode())
+        for c in self.chunks:
+            digest.update(b"\0" + c.citation.encode() + b"\0" + c.text.encode())
+        cache = config.INDEX_DIR / f"embeddings-{digest.hexdigest()[:16]}.npy"
+        if cache.exists():
             self._doc_emb = np.load(cache)
         else:
             self._doc_emb = self._embedder.encode(

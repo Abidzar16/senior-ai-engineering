@@ -33,8 +33,8 @@ def main():
         result[name] = round(sum(hits) / len(hits), 3)
         misses[name] = [c["id"] for c, h in zip(cases, hits) if not h]
     out = {"k": args.k, "n_questions": len(cases), "recall": result, "misses": misses}
-    config.ROOT.joinpath("results").mkdir(exist_ok=True)
-    (config.ROOT / "results" / "recall.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (config.RESULTS_DIR / "recall.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(json.dumps(out, indent=2))
 
 

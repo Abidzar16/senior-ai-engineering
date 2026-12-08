@@ -28,6 +28,7 @@ def one(client: OpenAI, prompt: str, max_tokens: int) -> dict:
     stream = client.chat.completions.create(
         model=config.MODEL_NAME, messages=[{"role": "user", "content": prompt}], max_tokens=max_tokens,
         temperature=0, stream=True, stream_options={"include_usage": True},
+        extra_body=config.LLM_EXTRA_BODY,
     )
     for chunk in stream:
         if chunk.choices and chunk.choices[0].delta.content and ttft is None:
@@ -56,8 +57,8 @@ def main():
                for k in ("ttft_ms", "tpot_ms")}
     summary["model"] = config.MODEL_NAME
     summary["runs"] = args.runs
-    config.ROOT.joinpath("results").mkdir(exist_ok=True)
-    (config.ROOT / "results" / "latency.json").write_text(json.dumps({"summary": summary, "runs": rows}, indent=2), encoding="utf-8")
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (config.RESULTS_DIR / "latency.json").write_text(json.dumps({"summary": summary, "runs": rows}, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
 
