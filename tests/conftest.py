@@ -26,3 +26,9 @@ def isolated_data(tmp_path, monkeypatch, tickets_db):
     monkeypatch.setattr(config, "MEMORY_DB", tmp_path / "memory.db")
     monkeypatch.setattr(config, "CHECKPOINT_DB", tmp_path / "checkpoints.db")
     return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def no_langfuse(monkeypatch):
+    """Tes tidak pernah mengirim trace ke Langfuse, walaupun kuncinya ada di file env."""
+    monkeypatch.setattr(config, "LANGFUSE_ENABLED", False)
