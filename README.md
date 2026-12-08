@@ -103,7 +103,7 @@ Untuk pengecekan cepat, `python -m evals.run_eval --ids q01,q05` menjalankan seb
 
 Untuk membuktikan peringatan menyala, turunkan ambang sementara, misalnya `ALERT_LATENCY_SECONDS=1`, jalankan satu percakapan, lalu jalankan `monitoring.alerts`. Ambil screenshot dashboard Langfuse dan output peringatannya.
 
-`monitoring.alerts` membaca data dari Langfuse API v2 (`/api/public/v2/observations`). Data di API ini bisa terlambat beberapa menit sampai sekitar satu jam setelah percakapan. Jika belum ada peringatan, tunggu, lalu jalankan lagi dengan jendela lebih lebar, misalnya `--minutes 120`.
+`monitoring.alerts` membaca data dari Langfuse API v2 (`/api/public/v2/observations`). Dengan Langfuse SDK v5, data biasanya muncul beberapa detik setelah percakapan. Jika belum ada peringatan, tunggu satu menit, lalu jalankan lagi dengan jendela lebih lebar, misalnya `--minutes 120`.
 
 ## Testing lokal (opsional)
 
