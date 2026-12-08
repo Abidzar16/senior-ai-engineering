@@ -46,26 +46,33 @@ Yang kamu ingat tentang pengguna ini:
 """
 
 
-def _llm():
+def default_llm():
+    """Model dari .env. max_retries menangani batas rate (HTTP 429) di endpoint hosted seperti NIM."""
     return ChatOpenAI(
-        base_url=settings.VLLM_BASE_URL, api_key=settings.VLLM_API_KEY, model=settings.MODEL_NAME, temperature=0, timeout=120
-    ).bind_tools(TOOLS)
-
-
-def agent_node(state: MessagesState, config: RunnableConfig):
-    user_id = config["configurable"]["user_id"]
-    facts = store.recall(user_id)
-    skills = "\n".join(f"- {s['name']}: {s['description']}" for s in list_skills())
-    system = SYSTEM_PROMPT.format(
-        user_id=user_id, skills=skills,
-        memory="\n".join(f"- {k}: {v}" for k, v in facts.items()) or "- (belum ada)",
+        base_url=settings.VLLM_BASE_URL, api_key=settings.VLLM_API_KEY, model=settings.MODEL_NAME,
+        temperature=0, timeout=120, max_retries=6,
     )
-    return {"messages": [_llm().invoke([SystemMessage(system), *state["messages"]], config)]}
 
 
-def build_graph(checkpoint_path=None):
+def make_agent_node(llm):
+    bound = llm.bind_tools(TOOLS)
+
+    def agent_node(state: MessagesState, config: RunnableConfig):
+        user_id = config["configurable"]["user_id"]
+        facts = store.recall(user_id)
+        skills = "\n".join(f"- {s['name']}: {s['description']}" for s in list_skills())
+        system = SYSTEM_PROMPT.format(
+            user_id=user_id, skills=skills,
+            memory="\n".join(f"- {k}: {v}" for k, v in facts.items()) or "- (belum ada)",
+        )
+        return {"messages": [bound.invoke([SystemMessage(system), *state["messages"]], config)]}
+
+    return agent_node
+
+
+def build_graph(checkpoint_path=None, llm=None):
     builder = StateGraph(MessagesState)
-    builder.add_node("agent", agent_node)
+    builder.add_node("agent", make_agent_node(llm or default_llm()))
     builder.add_node("tools", ToolNode(TOOLS))
     builder.add_edge(START, "agent")
     builder.add_conditional_edges("agent", tools_condition)

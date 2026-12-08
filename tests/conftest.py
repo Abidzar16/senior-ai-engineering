@@ -17,3 +17,12 @@ def tickets_db(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "TICKETS_DB", tmp_path / "tickets.db")
     make_dummy_data.main()
     return config.TICKETS_DB
+
+
+@pytest.fixture
+def isolated_data(tmp_path, monkeypatch, tickets_db):
+    """Semua database (tiket, memori, checkpoint) di folder sementara, juga untuk subprocess server MCP."""
+    monkeypatch.setenv("TICKETS_DB", str(tickets_db))
+    monkeypatch.setattr(config, "MEMORY_DB", tmp_path / "memory.db")
+    monkeypatch.setattr(config, "CHECKPOINT_DB", tmp_path / "checkpoints.db")
+    return tmp_path
