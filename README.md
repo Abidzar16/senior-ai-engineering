@@ -48,7 +48,7 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
    pip install -r requirements.txt
    cp .env.example .env
    ```
-3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse.
+3. Isi `.env`. Ganti `ADMIN_APPROVAL_TOKEN` dengan string acak panjang dan isi kunci Langfuse. Template memakai Langfuse Cloud region Jepang (`https://jp.cloud.langfuse.com`). Jika project Langfuse Anda ada di region lain, ganti `LANGFUSE_HOST`.
 4. Buat data tiket tiruan:
    ```bash
    python -m scripts.make_dummy_data
