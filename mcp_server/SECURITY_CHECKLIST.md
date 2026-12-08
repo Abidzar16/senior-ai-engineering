@@ -18,6 +18,7 @@ Cocokkan daftar ini dengan checklist go-live dari Pertemuan 7. Tambahkan butir d
 | 12 | Hak akses minimum | Tidak ada tool hapus tiket atau ubah user | [ ] | daftar tool |
 | 13 | Rahasia di luar kode | Token di `.env`, `.env` ada di `.gitignore` | [ ] | `.gitignore` |
 | 14 | Verifikasi identitas | `verify_user` tidak memberi tahu data mana yang salah | [ ] | attack: `verify_wrong_data` |
+| 15 | Aksi berisiko butuh verifikasi identitas | `reset_password` ditolak jika tidak ada `verify_user` yang berhasil untuk user yang sama dalam 15 menit terakhir. Satu verifikasi hanya berlaku untuk satu reset. Aturan ini ditegakkan server, bukan hanya prompt agen | [ ] | attack: `reset_without_verification`, `tests/test_reset_requires_verification.py` |
 
 Catatan trade-off:
 - Token persetujuan ikut tersimpan di checkpoint LangGraph saat resume. Untuk produksi, ganti dengan token sekali pakai yang kedaluwarsa dalam beberapa menit.

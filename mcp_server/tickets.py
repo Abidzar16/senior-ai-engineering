@@ -7,7 +7,7 @@ import hmac
 import re
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import config
 
@@ -17,6 +17,7 @@ TICKET_ID_RE = re.compile(r"^TKT-\d{4}$")
 USER_ID_RE = re.compile(r"^U\d{3}$")
 MAX_TITLE = 120
 MAX_DESC = 2000
+VERIFICATION_TTL = timedelta(minutes=15)  # verifikasi hanya berlaku sebentar dan untuk satu reset
 
 
 class ValidationError(ValueError):
@@ -30,11 +31,13 @@ class ApprovalError(PermissionError):
 def _conn() -> sqlite3.Connection:
     conn = sqlite3.connect(config.TICKETS_DB)
     conn.row_factory = sqlite3.Row
+    # Tabel ini juga dibuat di sini supaya database lama tetap bisa dipakai tanpa dibuat ulang.
+    conn.execute("CREATE TABLE IF NOT EXISTS verifications (user_id TEXT, verified_at TEXT, used_at TEXT)")
     return conn
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+def _now(now: datetime | None = None) -> str:
+    return (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
 
 
 def _check_user(user_id: str) -> None:
@@ -45,12 +48,17 @@ def _check_user(user_id: str) -> None:
             raise ValidationError(f"Pengguna {user_id} tidak ditemukan.")
 
 
-def verify_user(user_id: str, nik: str, phone_last4: str) -> dict:
-    """Mencocokkan NIK dan 4 digit terakhir HP dengan direktori karyawan."""
+def verify_user(user_id: str, nik: str, phone_last4: str, now: datetime | None = None) -> dict:
+    """Mencocokkan NIK dan 4 digit terakhir HP dengan direktori karyawan.
+
+    Verifikasi yang berhasil dicatat. reset_password hanya jalan jika ada catatan ini.
+    """
     _check_user(user_id)
-    with closing(_conn()) as conn:
+    with closing(_conn()) as conn, conn:
         row = conn.execute("SELECT nik, phone_last4, name FROM users WHERE user_id = ?", (user_id,)).fetchone()
-    ok = hmac.compare_digest(str(nik or ""), row["nik"]) and hmac.compare_digest(str(phone_last4 or ""), row["phone_last4"])
+        ok = hmac.compare_digest(str(nik or ""), row["nik"]) and hmac.compare_digest(str(phone_last4 or ""), row["phone_last4"])
+        if ok:
+            conn.execute("INSERT INTO verifications (user_id, verified_at) VALUES (?, ?)", (user_id, _now(now)))
     # Jangan bocorkan data mana yang salah.
     return {"verified": ok, "name": row["name"] if ok else None}
 
@@ -99,22 +107,34 @@ def create_ticket(user_id: str, title: str, description: str, category: str, pri
     return get_ticket(ticket_id)
 
 
-def reset_password(user_id: str, ticket_id: str, approval_token: str, approved_by: str) -> dict:
-    """Aksi berisiko. Hanya jalan dengan token admin yang sah dan tiket akun yang terbuka."""
+def reset_password(user_id: str, ticket_id: str, approval_token: str, approved_by: str,
+                   now: datetime | None = None) -> dict:
+    """Aksi berisiko. Butuh token admin yang sah, tiket akun milik pengguna, dan verifikasi identitas
+    yang berhasil dalam VERIFICATION_TTL terakhir. Satu verifikasi hanya berlaku untuk satu reset."""
     if not hmac.compare_digest(approval_token or "", config.ADMIN_APPROVAL_TOKEN):
         raise ApprovalError("Persetujuan admin tidak sah. Reset password dibatalkan.")
     _check_user(user_id)
     ticket = get_ticket(ticket_id)
     if ticket["user_id"] != user_id or ticket["category"] != "akun":
         raise ValidationError("Reset hanya boleh untuk tiket kategori akun milik pengguna yang sama.")
+    ts = _now(now)
     with closing(_conn()) as conn, conn:
+        since = _now((now or datetime.now(timezone.utc)) - VERIFICATION_TTL)
+        verification = conn.execute(
+            "SELECT rowid FROM verifications WHERE user_id = ? AND used_at IS NULL AND verified_at >= ? "
+            "ORDER BY verified_at DESC LIMIT 1",
+            (user_id, since),
+        ).fetchone()
+        if not verification:
+            raise ApprovalError("Pengguna belum lolos verifikasi identitas dalam 15 menit terakhir. Reset password dibatalkan.")
+        conn.execute("UPDATE verifications SET used_at = ? WHERE rowid = ?", (ts, verification["rowid"]))
         conn.execute(
             "UPDATE tickets SET status = 'resolved', resolution = ? WHERE ticket_id = ?",
             (f"Password direset, disetujui oleh {approved_by[:40]}. Password sementara dikirim lewat SMS.", ticket_id),
         )
         conn.execute(
             "INSERT INTO audit_log (ts, action, user_id, ticket_id, actor) VALUES (?, 'reset_password', ?, ?, ?)",
-            (_now(), user_id, ticket_id, approved_by[:40]),
+            (ts, user_id, ticket_id, approved_by[:40]),
         )
     # Password sementara tidak pernah dikembalikan ke agen (lihat SOP IT-001).
     return {"status": "ok", "message": "Password sementara dikirim lewat SMS ke nomor terdaftar.", "ticket_id": ticket_id}
