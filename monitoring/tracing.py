@@ -26,8 +26,13 @@ def mask_sensitive(data, **kwargs):
     if isinstance(data, dict):
         return {k: ("***" if any(s in str(k).lower() for s in _SENSITIVE_KEYS) else mask_sensitive(v))
                 for k, v in data.items()}
-    if isinstance(data, list):
-        return [mask_sensitive(v) for v in data]
+    if isinstance(data, (list, tuple)):
+        # LangGraph mengirim pesan sebagai tuple, misalnya ("user", "teks").
+        return type(data)(mask_sensitive(v) for v in data)
+    if hasattr(data, "model_dump"):
+        # Objek pydantic, termasuk HumanMessage dan AIMessage dari LangChain. Isinya bisa
+        # memuat NIK di content, tool_calls, atau additional_kwargs, jadi semuanya ikut disamarkan.
+        return mask_sensitive(data.model_dump())
     return data
 
 

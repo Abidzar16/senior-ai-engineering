@@ -40,3 +40,20 @@ def test_approval_token_is_still_masked():
 
     assert config.ADMIN_APPROVAL_TOKEN not in str(masked)
     assert masked["approval_token"] == "***"
+
+
+def test_identity_data_inside_langgraph_message_tuples_is_masked():
+    masked = tracing.mask_sensitive({"messages": [("user", CHAT)]})
+
+    assert "20240003" not in str(masked) and "1111" not in str(masked)
+    assert "lupa password" in str(masked)
+
+
+def test_identity_data_inside_langchain_message_objects_is_masked():
+    from langchain_core.messages import AIMessage, HumanMessage
+
+    masked = tracing.mask_sensitive({"messages": [HumanMessage(CHAT), AIMessage("NIK Anda 20240003 sudah dicek.")]})
+
+    text = str(masked)
+    assert "20240003" not in text and "berakhiran 1111" not in text
+    assert "lupa password" in text
