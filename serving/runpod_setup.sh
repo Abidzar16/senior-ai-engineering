@@ -4,7 +4,7 @@ set -euo pipefail
 
 cd /workspace
 if [ ! -d senior-ai-engineering ]; then
-  git clone "${REPO_URL:?Isi REPO_URL dengan alamat repo Anda}" senior-ai-engineering
+  git clone "${REPO_URL:-https://github.com/Abidzar16/senior-ai-engineering.git}" senior-ai-engineering
 fi
 cd senior-ai-engineering
 pip install -U pip

@@ -42,7 +42,7 @@ GPU yang dipakai: isi dengan jenis GPU Anda, misalnya 1x RTX A5000 24 GB. Model 
 2. Di terminal pod, clone repo dan pasang dependensi:
    ```bash
    cd /workspace
-   git clone <URL_REPO_ANDA> senior-ai-engineering
+   git clone https://github.com/Abidzar16/senior-ai-engineering.git senior-ai-engineering
    cd senior-ai-engineering
    pip install vllm
    pip install -r requirements.txt
