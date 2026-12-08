@@ -28,3 +28,24 @@ def test_real_environment_variables_win_over_the_env_file(tmp_path):
     local.write_text("MODEL_NAME=model-dari-env-file\n", encoding="utf-8")
 
     assert _model_name_with({"ENV_FILE": str(local), "MODEL_NAME": "model-dari-shell"}) == "model-dari-shell"
+
+
+def test_llm_extra_body_is_sent_with_every_model_request(monkeypatch):
+    import config
+    from agent.graph import default_llm
+
+    monkeypatch.setattr(config, "LLM_EXTRA_BODY", {"chat_template_kwargs": {"enable_thinking": False}})
+
+    assert default_llm().extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
+
+
+def test_llm_extra_body_is_read_as_json_from_the_env_file(tmp_path):
+    local = tmp_path / ".env.local-test"
+    local.write_text('LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}\n', encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in {"LLM_EXTRA_BODY", "ENV_FILE"}}
+    env["ENV_FILE"] = str(local)
+
+    out = subprocess.run([sys.executable, "-c", "import config; print(config.LLM_EXTRA_BODY)"],
+                         cwd=ROOT, env=env, capture_output=True, text=True, check=True)
+
+    assert out.stdout.strip() == "{'chat_template_kwargs': {'enable_thinking': False}}"

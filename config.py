@@ -3,6 +3,7 @@
 ENV_FILE memilih file lain, misalnya ENV_FILE=.env.local-ollama untuk testing lokal.
 Variabel yang sudah ada di environment tidak ditimpa oleh isi file.
 """
+import json
 import os
 from pathlib import Path
 
@@ -27,6 +28,9 @@ SKILLS_DIR = ROOT / "skills"
 VLLM_BASE_URL = os.getenv("VLLM_BASE_URL", "http://localhost:8000/v1")
 VLLM_API_KEY = os.getenv("VLLM_API_KEY", "EMPTY")
 MODEL_NAME = os.getenv("MODEL_NAME", "Qwen/Qwen2.5-7B-Instruct")
+# Field tambahan untuk setiap permintaan model, dalam JSON. Contoh untuk Qwen3 tanpa mode thinking:
+# LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
+LLM_EXTRA_BODY = json.loads(os.getenv("LLM_EXTRA_BODY") or "null")
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")

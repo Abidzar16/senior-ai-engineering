@@ -28,6 +28,7 @@ def one(client: OpenAI, prompt: str, max_tokens: int) -> dict:
     stream = client.chat.completions.create(
         model=config.MODEL_NAME, messages=[{"role": "user", "content": prompt}], max_tokens=max_tokens,
         temperature=0, stream=True, stream_options={"include_usage": True},
+        extra_body=config.LLM_EXTRA_BODY,
     )
     for chunk in stream:
         if chunk.choices and chunk.choices[0].delta.content and ttft is None:

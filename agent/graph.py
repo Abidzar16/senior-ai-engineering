@@ -50,7 +50,7 @@ def default_llm():
     """Model dari .env. max_retries menangani batas rate (HTTP 429) di endpoint hosted seperti NIM."""
     return ChatOpenAI(
         base_url=settings.VLLM_BASE_URL, api_key=settings.VLLM_API_KEY, model=settings.MODEL_NAME,
-        temperature=0, timeout=120, max_retries=6,
+        temperature=0, timeout=120, max_retries=6, extra_body=settings.LLM_EXTRA_BODY,
     )
 
 

@@ -3,7 +3,7 @@
 Jalankan dari root repo:
     marimo edit notebooks/playground.py
 
-File env dipilih dengan ENV_FILE (default .env.local-ollama). Trace Langfuse diberi tag "local".
+File env dipilih dengan ENV_FILE (default .env.local-nim). Trace Langfuse diberi tag "local".
 """
 import marimo
 
@@ -13,6 +13,7 @@ app = marimo.App(width="medium", app_title="Helpdesk IT - playground lokal")
 
 @app.cell
 def _():
+    import json
     import os
     import sys
     import time
@@ -26,7 +27,7 @@ def _():
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     # Harus diset sebelum import config: memilih file env dan memisahkan hasil lokal dari angka RunPod.
-    os.environ.setdefault("ENV_FILE", ".env.local-ollama")
+    os.environ.setdefault("ENV_FILE", ".env.local-nim")
     os.environ.setdefault("RUN_ENV", "local")
     os.environ.setdefault("RESULTS_DIR", "results-local")
 
@@ -42,7 +43,7 @@ def _():
     # Graph dijalankan di thread terpisah. Tool MCP memanggil asyncio.run(), yang gagal
     # jika dijalankan di dalam event loop milik kernel Marimo.
     executor = ThreadPoolExecutor(max_workers=1)
-    return (AIMessage, ChatOpenAI, Command, ROOT, build_graph, config, dotenv_values, executor, flush, mo,
+    return (AIMessage, ChatOpenAI, Command, ROOT, build_graph, config, dotenv_values, executor, flush, json, mo,
             os, run_config, time, uuid)
 
 
@@ -68,7 +69,7 @@ def _(ROOT, mo):
 
 
 @app.cell
-def _(ChatOpenAI, ROOT, backend, build_graph, config, dotenv_values, mo, new_thread, user, uuid):
+def _(ChatOpenAI, ROOT, backend, build_graph, config, dotenv_values, json, mo, new_thread, user, uuid):
     _env = dotenv_values(ROOT / backend.value)
     _missing = [k for k in ("VLLM_BASE_URL", "MODEL_NAME") if not _env.get(k)]
     mo.stop(bool(_missing), mo.callout(f"{backend.value} belum berisi {', '.join(_missing)}.", kind="danger"))
@@ -76,7 +77,8 @@ def _(ChatOpenAI, ROOT, backend, build_graph, config, dotenv_values, mo, new_thr
             mo.callout(f"Isi VLLM_API_KEY di {backend.value} dulu, lalu jalankan ulang sel ini.", kind="warn"))
 
     llm = ChatOpenAI(base_url=_env["VLLM_BASE_URL"], api_key=_env["VLLM_API_KEY"], model=_env["MODEL_NAME"],
-                     temperature=0, timeout=120, max_retries=6)
+                     temperature=0, timeout=120, max_retries=6,
+                     extra_body=json.loads(_env.get("LLM_EXTRA_BODY") or "null"))
     graph = build_graph(checkpoint_path=config.DATA_DIR / "notebook_checkpoints.db", llm=llm)
     thread_id = f"notebook-{new_thread.value}-{uuid.uuid4().hex[:6]}"
     model_name, user_id = _env["MODEL_NAME"], user.value
