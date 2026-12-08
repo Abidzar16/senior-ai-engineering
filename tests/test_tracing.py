@@ -9,3 +9,34 @@ def test_run_config_tags_traces_with_the_run_environment(monkeypatch):
 
     assert cfg["metadata"]["langfuse_tags"] == ["eval", "local"]
     assert cfg["configurable"] == {"thread_id": "thread-1", "user_id": "U003"}
+
+
+CHAT = "Saya U003, NIK 20240003, nomor HP berakhiran 1111. Saya lupa password."
+
+
+def test_nik_and_phone_digits_typed_in_chat_are_masked_before_tracing():
+    masked = tracing.mask_sensitive(CHAT)
+
+    assert "20240003" not in masked
+    assert "1111" not in masked
+    assert "U003" in masked and "lupa password" in masked
+
+
+def test_identity_fields_in_tool_arguments_are_masked():
+    masked = tracing.mask_sensitive({"user_id": "U003", "nik": "20240003", "phone_last4": "1111"})
+
+    assert masked == {"user_id": "U003", "nik": "***", "phone_last4": "***"}
+
+
+def test_identity_fields_inside_serialized_tool_calls_are_masked():
+    masked = tracing.mask_sensitive('{"nik": "20240003", "phone_last4": "1111", "ticket_id": "TKT-0001"}')
+
+    assert "20240003" not in masked and "1111" not in masked
+    assert "TKT-0001" in masked
+
+
+def test_approval_token_is_still_masked():
+    masked = tracing.mask_sensitive({"messages": [f"token={config.ADMIN_APPROVAL_TOKEN}"], "approval_token": "x"})
+
+    assert config.ADMIN_APPROVAL_TOKEN not in str(masked)
+    assert masked["approval_token"] == "***"

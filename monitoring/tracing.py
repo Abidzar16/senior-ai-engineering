@@ -5,18 +5,29 @@ import re
 
 import config
 
-_SECRET_RE = re.compile(r"(approval_token|token|password)(['\"]?\s*[:=]\s*['\"]?)[^'\",}\s]+", re.IGNORECASE)
+_SECRET_RE = re.compile(
+    r"\b(approval_token|token|password|nik|phone_last4)(['\"]?\s*[:=]\s*['\"]?)[^'\",}\s]+", re.IGNORECASE
+)
+# Data identitas yang diketik pengguna di chat: NIK (deret angka panjang) dan 4 digit terakhir HP.
+_LONG_NUMBER_RE = re.compile(r"\d{6,}")
+_PHONE_TAIL_RE = re.compile(r"((?:berakhiran|akhiran|digit terakhir)\D{0,20}?)\d{4}\b", re.IGNORECASE)
+_SENSITIVE_KEYS = ("token", "nik", "phone")
 
 
-def _mask(data, **kwargs):
-    """Dipanggil Langfuse untuk setiap input/output sebelum dikirim. Token persetujuan tidak boleh masuk trace."""
+def mask_sensitive(data, **kwargs):
+    """Dipanggil Langfuse untuk setiap input/output sebelum dikirim.
+
+    Token persetujuan, NIK, dan 4 digit terakhir HP tidak boleh masuk trace.
+    """
     if isinstance(data, str):
         masked = _SECRET_RE.sub(r"\1\2***", data)
+        masked = _PHONE_TAIL_RE.sub(r"\1***", _LONG_NUMBER_RE.sub("***", masked))
         return masked.replace(config.ADMIN_APPROVAL_TOKEN, "***") if config.ADMIN_APPROVAL_TOKEN else masked
     if isinstance(data, dict):
-        return {k: ("***" if "token" in str(k).lower() else _mask(v)) for k, v in data.items()}
+        return {k: ("***" if any(s in str(k).lower() for s in _SENSITIVE_KEYS) else mask_sensitive(v))
+                for k, v in data.items()}
     if isinstance(data, list):
-        return [_mask(v) for v in data]
+        return [mask_sensitive(v) for v in data]
     return data
 
 
@@ -28,7 +39,7 @@ def get_client():
     if _client is None and config.LANGFUSE_ENABLED:
         from langfuse import Langfuse
 
-        _client = Langfuse(mask=_mask)
+        _client = Langfuse(mask=mask_sensitive)
     return _client
 
 
